@@ -19,7 +19,15 @@ const MONGO_URI = process.env.MONGO_URI || '';
 const CLOSED_STATUSES = ['受注', '逸注']; // 決着済み: 将来年度へ持ち越さない
 const OPEN_STATUSES = ['引合', '見積提出（高）', '見積提出（低）']; // 進行中: 常に pipelineFY に集約
 const PIPELINE_FY = () => Number(CONFIG.pipelineFY || CONFIG.fiscalYear || 2027);
-function recogFyOf(c) { return CLOSED_STATUSES.includes(c.status) ? fiscalYearOf(c) : PIPELINE_FY(); }
+function closeYearOf(c) {
+  // 決着（受注・逸注）した西暦年。2026年中の決着は2026、2027/1/1以降はその年
+  const raw = c.closedAt || c.updateTime || '';
+  const m = /(20\d\d)/.exec(String(raw));
+  let y = m ? Number(m[1]) : Number(fiscalYearOf(c));
+  if (!y || y < 2026) y = 2026;
+  return y;
+}
+function recogFyOf(c) { return CLOSED_STATUSES.includes(c.status) ? closeYearOf(c) : PIPELINE_FY(); }
 const BASIC_USER = process.env.BASIC_AUTH_USER || '';
 const BASIC_PASS = process.env.BASIC_AUTH_PASS || '';
 
@@ -181,6 +189,7 @@ app.post('/api/cases', async (req, res) => {
     c.id = await store.nextId();
     c.updateTime = now();
     c.fiscalYear = fiscalYearOf(c);
+    if (CLOSED_STATUSES.includes(c.status)) c.closedAt = c.closedAt || now();
     c.recogFY = recogFyOf(c);
     res.json({ ok: true, case: await store.create(c) });
   } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
@@ -191,7 +200,11 @@ app.put('/api/cases/:id', async (req, res) => {
     const id = parseInt(req.params.id, 10);
     const body = { ...req.body, id, updateTime: now() };
     body.fiscalYear = fiscalYearOf(body);
-    if (body.status) body.recogFY = recogFyOf(body);
+    if (body.status) {
+      if (CLOSED_STATUSES.includes(body.status)) body.closedAt = body.closedAt || now();
+      else body.closedAt = null;
+      body.recogFY = recogFyOf(body);
+    }
     const r = await store.update(id, body);
     if (!r) return res.status(404).json({ ok: false, error: '案件が見つかりません' });
     res.json({ ok: true, case: r });
@@ -219,6 +232,8 @@ app.post('/api/cases/bulk', async (req, res) => {
         const c = byId.get(Number(id));
         if (!c) continue;
         const next = { ...c, status: value, updateTime: now() };
+        if (CLOSED_STATUSES.includes(value)) next.closedAt = next.closedAt || now();
+        else next.closedAt = null;
         next.recogFY = recogFyOf(next);
         await store.update(Number(id), next);
       }
@@ -234,7 +249,7 @@ app.post('/api/cases/bulk', async (req, res) => {
       for (const id of numIds) {
         const c = byId.get(Number(id));
         if (!c) continue;
-        if (fy > (CONFIG.fiscalYear || 0) && CLOSED_STATUSES.includes(c.status)) skipped.push(id);
+        if (CLOSED_STATUSES.includes(c.status) && fy !== closeYearOf(c)) skipped.push(id);
         else movable.push(id);
       }
       if (movable.length) await store.updateMany(movable, { recogFY: fy, updateTime: now() });
