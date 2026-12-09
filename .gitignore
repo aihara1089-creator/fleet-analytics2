@@ -1,8 +1,5 @@
 node_modules/
-npm-debug.log*
-.DS_Store
 .env
 data/store-*.json
-mig/backup/
-mig/out/
 *.log
+.DS_Store

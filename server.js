@@ -177,6 +177,7 @@ app.post('/api/cases', async (req, res) => {
     c.id = await store.nextId();
     c.updateTime = now();
     c.fiscalYear = fiscalYearOf(c);
+    c.recogFY = fiscalYearOf(c);
     res.json({ ok: true, case: await store.create(c) });
   } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
 });
