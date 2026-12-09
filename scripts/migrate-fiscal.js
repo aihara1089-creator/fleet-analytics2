@@ -15,7 +15,7 @@
  *      （＝すでに人の目で確定済みの687件。ここは絶対に動かさない）
  *   2) seed に無い案件は expectedDate から4月始まりで判定。2025年度は存在しないため2026へ寄せる
  *   3) expectedDate が空なら caseNo 内の西暦 → それも無ければ表示年度(config)へ
- *   4) 操船装置(dept=ship_control)は案件ごと削除（--keep-ship-control で残せる）
+ *   4) 操船装置(dept=ship_control)は既定で残す（--delete-ship-control を付けたときだけ削除）
  */
 'use strict';
 const fs = require('fs');
@@ -29,7 +29,7 @@ const val = (f, d) => { const i = args.indexOf(f); return i >= 0 ? args[i + 1] :
 const DRY = !has('--apply');
 const SNAPSHOT = val('--snapshot', null);
 const REPORT_DIR = val('--report-dir', path.join(ROOT, 'mig', 'out'));
-const KEEP_SHIP = has('--keep-ship-control');
+const KEEP_SHIP = !has('--delete-ship-control');
 const DELETE_SHIP = !KEEP_SHIP;
 const SHIP_DEPT = 'ship_control';
 const MONGO_URI = process.env.MONGO_URI || '';

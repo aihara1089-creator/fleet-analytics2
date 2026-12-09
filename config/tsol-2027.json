@@ -1,7 +1,7 @@
 {
   "company": "T-SOL",
   "appName": "引合管理システム",
-  "version": "4.0",
+  "version": "3.6.0",
   "fiscalYear": 2027,
   "currencyUnit": "千円",
   "departments": [
@@ -10,6 +10,12 @@
       "name": "モニタリング",
       "short": "mon",
       "prefix": "MON"
+    },
+    {
+      "key": "ship_control",
+      "name": "操船装置",
+      "short": "ctl",
+      "prefix": "CTL"
     },
     {
       "key": "ship_autonomous",
