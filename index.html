@@ -982,7 +982,7 @@ function applyBulk() {
     msg=ids.length+'件のハイライトを変更しました';
   } else if(act.startsWith('fy_')){
     var fy=act.replace('fy_','');
-    if(!confirm('選択した'+ids.length+'件を'+fy+'年度へ移動しますか？\n（案件は1件のまま年度だけ移動します）'))return;
+    if(!confirm('受注・逸注の決着済み案件は将来年度へ持ち越しません。\n選択した'+ids.length+'件を'+fy+'年度へ移動しますか？\n（案件は1件のまま年度だけ移動します）'))return;
     payload={ids:ids,action:'fiscal',value:fy};
     msg=ids.length+'件を'+fy+'年度へ移動しました';
   } else return;
@@ -993,6 +993,7 @@ function applyBulk() {
     .then(function(data){
       hideLoading();
       if(!data.ok) throw new Error(data.error||'失敗');
+      if(data.skipped) msg += '（受注・逸注'+data.skipped+'件は持ち越さず据え置き）';
       document.getElementById('bulkAction').value='';
       clearSel();
       return loadCases(true);

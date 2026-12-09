@@ -16,6 +16,7 @@ const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const DATA_FILE = process.env.DATA_FILE || path.join(DATA_DIR, `store-${COMPANY}.json`);
 const SEED_FILE = process.env.SEED_FILE || path.join(__dirname, 'data', 'seed.json');
 const MONGO_URI = process.env.MONGO_URI || '';
+const CLOSED_STATUSES = ['受注', '逸注']; // 決着済み: 将来年度へ持ち越さない
 const BASIC_USER = process.env.BASIC_AUTH_USER || '';
 const BASIC_PASS = process.env.BASIC_AUTH_PASS || '';
 
@@ -212,7 +213,18 @@ app.post('/api/cases/bulk', async (req, res) => {
     else if (action === 'fiscal') {
       const fy = parseInt(value, 10);
       if (!fy || fy < 2000 || fy > 2100) return res.status(400).json({ ok: false, error: '年度が不正です' });
-      await store.updateMany(numIds, { recogFY: fy, updateTime: now() });
+      // 受注・逸注（決着済み）は将来年度へ持ち越さない
+      const all = await store.all();
+      const byId = new Map(all.map((c) => [Number(c.id), c]));
+      const movable = []; const skipped = [];
+      for (const id of numIds) {
+        const c = byId.get(Number(id));
+        if (!c) continue;
+        if (fy > (CONFIG.fiscalYear || 0) && CLOSED_STATUSES.includes(c.status)) skipped.push(id);
+        else movable.push(id);
+      }
+      if (movable.length) await store.updateMany(movable, { recogFY: fy, updateTime: now() });
+      return res.json({ ok: true, count: movable.length, skipped: skipped.length, skippedIds: skipped });
     }
     else return res.status(400).json({ ok: false, error: '不明なアクション' });
     res.json({ ok: true, count: ids.length });
