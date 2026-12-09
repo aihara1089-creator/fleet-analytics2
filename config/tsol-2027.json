@@ -1,0 +1,39 @@
+{
+  "company": "T-SOL",
+  "appName": "引合管理システム",
+  "version": "4.0",
+  "fiscalYear": 2027,
+  "currencyUnit": "千円",
+  "departments": [
+    {
+      "key": "ship_monitoring",
+      "name": "モニタリング",
+      "short": "mon",
+      "prefix": "MON"
+    },
+    {
+      "key": "ship_autonomous",
+      "name": "自律",
+      "short": "aut",
+      "prefix": "AUT"
+    },
+    {
+      "key": "sales",
+      "name": "営業部",
+      "short": "sal",
+      "prefix": "SAL"
+    },
+    {
+      "key": "design",
+      "name": "設計部",
+      "short": "des",
+      "prefix": "DES"
+    },
+    {
+      "key": "technology",
+      "name": "技術部",
+      "short": "tec",
+      "prefix": "TEC"
+    }
+  ]
+}

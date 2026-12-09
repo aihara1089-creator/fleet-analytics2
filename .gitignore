@@ -1,4 +1,8 @@
 node_modules/
-cloudflared
+npm-debug.log*
+.DS_Store
+.env
+data/store-*.json
+mig/backup/
+mig/out/
 *.log
-mol-shiplist/data/

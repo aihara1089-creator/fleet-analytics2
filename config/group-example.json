@@ -1,0 +1,33 @@
+{
+  "company": "グループ会社A",
+  "appName": "引合管理システム",
+  "version": "1.0",
+  "fiscalYear": 2027,
+  "currencyUnit": "千円",
+  "departments": [
+    {
+      "key": "sales",
+      "name": "営業部",
+      "short": "sal",
+      "prefix": "SAL"
+    },
+    {
+      "key": "design",
+      "name": "設計部",
+      "short": "des",
+      "prefix": "DES"
+    },
+    {
+      "key": "technology",
+      "name": "技術部",
+      "short": "tec",
+      "prefix": "TEC"
+    },
+    {
+      "key": "service",
+      "name": "サービス部",
+      "short": "srv",
+      "prefix": "SRV"
+    }
+  ]
+}

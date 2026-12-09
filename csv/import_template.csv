@@ -1,0 +1,4 @@
+﻿dept,customer,projectName,estimate,status,priority,person,expectedDate,notes
+sales,株式会社サンプル,新規提案案件,5000,引合,高,田中,2027/06/30,備考メモ
+design,ABC商事,設計支援ツール導入,12000,見積提出（高）,中,佐藤,2027/07/31,
+technology,商船三井,技術開発プロジェクト,20000,受注,高,鈴木,2027/09/30,

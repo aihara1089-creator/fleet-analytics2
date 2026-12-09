@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: hikiai-kanri
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: COMPANY_CODE
+        value: tsol
+      - key: MONGO_URI
+        sync: false
+      - key: BASIC_AUTH_USER
+        sync: false
+      - key: BASIC_AUTH_PASS
+        sync: false
