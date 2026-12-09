@@ -77,7 +77,7 @@ function fiscalYearOf(c) {
   let y = null;
   if (c.expectedDate) {
     const d = new Date(String(c.expectedDate).replace(/\//g, '-'));
-    if (!isNaN(d.getTime())) y = d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1;
+    if (!isNaN(d.getTime())) y = d.getFullYear(); // 年度初めは1月＝西暦年そのもの
   }
   if (y === null) {
     const m = /(20\d\d)/.exec(c.caseNo || '');
