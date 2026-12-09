@@ -62,10 +62,13 @@ input,select,textarea,button{font-family:inherit;font-size:13px;color:inherit}
 .card:hover{box-shadow:var(--shadow-hover)}
 .card h3{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.05em;margin-bottom:10px;
   padding-bottom:7px;border-bottom:1px solid var(--line-soft)}
-.card-stat-row{display:flex;gap:10px;justify-content:space-between}
-.card-stat{flex:1;min-width:0}
-.stat-label{font-size:10px;color:var(--faint);letter-spacing:.04em;margin-bottom:2px}
-.stat-value{font-size:20px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.01em;line-height:1.25}
+.card-stat-row{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end}
+.card-stat{flex:1 1 0;min-width:0}
+.card-stat:last-child{flex:1 1 100%}
+.stat-label{font-size:10px;color:var(--faint);letter-spacing:.04em;margin-bottom:2px;white-space:nowrap}
+.stat-value{font-size:20px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.01em;line-height:1.25;
+  white-space:nowrap;overflow:visible}
+.card-stat:last-child .stat-value{font-size:16px;letter-spacing:-.02em}
 .card-stat:nth-child(2) .stat-value{color:var(--ok)}
 .prog-wrap{margin-top:10px;background:var(--line-soft);border-radius:2px;height:3px;overflow:hidden}
 .prog{height:100%;background:var(--accent);border-radius:2px;transition:width .45s}
