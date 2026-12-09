@@ -1,7 +1,7 @@
 {
   "company": "T-SOL",
   "appName": "引合管理システム",
-  "version": "3.6.0",
+  "version": "3.8.0",
   "fiscalYear": 2027,
   "currencyUnit": "千円",
   "departments": [
@@ -41,5 +41,6 @@
       "short": "tec",
       "prefix": "TEC"
     }
-  ]
+  ],
+  "pipelineFY": 2027
 }
