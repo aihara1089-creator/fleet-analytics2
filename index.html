@@ -201,6 +201,22 @@ tr.hl-red:hover td:nth-child(1){background:#f6cfc8}
 tr.hl-yellow:hover td:nth-child(1){background:#f6e19c}
 tr.hl-green:hover td:nth-child(1){background:#bfe2cf}
 
+
+/* ── 顧客履歴モーダル ─────────────────────────────────────── */
+.cust-link{background:none;border:0;padding:0;margin:0;font:inherit;color:var(--accent);cursor:pointer;
+  text-align:left;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:underline;text-underline-offset:2px}
+.cust-link:hover{color:var(--primary-dark)}
+.ch-sum{display:flex;flex-wrap:wrap;gap:8px 18px;margin-bottom:14px;font-size:14px;color:var(--ink-2)}
+.ch-sum b{font-size:17px;color:var(--ink);font-variant-numeric:tabular-nums}
+.ch-tbl{width:100%;border-collapse:collapse;font-size:13.5px;table-layout:fixed}
+.ch-tbl th{position:static;background:#f8fafb;color:var(--muted);font-size:12px;padding:8px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.ch-tbl td{padding:8px 8px;border-bottom:1px solid var(--line-soft);vertical-align:middle}
+.ch-tbl td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.ch-tbl tr.win td{background:#f2f9f5}
+.ch-tbl tr.lost td{color:var(--faint)}
+.ch-tbl .pj{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch-empty{padding:30px 10px;text-align:center;color:var(--muted)}
+
 /* BADGES — soft fills, colour carries meaning */
 .status-badge{display:inline-block;padding:2px 7px;border-radius:3px;font-size:12.5px;font-weight:600;
   white-space:nowrap;letter-spacing:.02em;border:1px solid transparent;margin-right:4px}
@@ -640,6 +656,16 @@ textarea.form-control{min-height:84px;resize:vertical;line-height:1.6}
 </div>
 
 <!-- NOTES MODAL -->
+<div class="modal-overlay" id="custHistModal">
+  <div class="modal" style="max-width:1080px">
+    <div class="modal-header">
+      <h2 id="custHistTitle">顧客履歴</h2>
+      <button class="modal-close" onclick="closeModal('custHistModal')">×</button>
+    </div>
+    <div class="modal-body" id="custHistContent"></div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="notesModal">
   <div class="modal modal-narrow">
     <div class="modal-header">
@@ -890,7 +916,7 @@ function renderTbody(cases, offset) {
     rows+='<td class="select-col"><input type="checkbox" class="row-ck" data-gi="'+gi+'" data-id="'+c.id+'" '+ck+' onchange="onRowCk(this)"></td>';
     rows+='<td><span class="dept-badge">'+E(c.deptName||'')+'</span></td>';
     rows+='<td style="font-family:monospace;font-size:13px;white-space:nowrap">'+E(c.caseNo||'')+'</td>';
-    rows+='<td style="max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+E(c.customer||'')+'">'+E(c.customer||'')+'</td>';
+    rows+='<td style="max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+E(c.customer||'')+'（クリックで履歴）"><button type="button" class="cust-link" onclick="openCustHistory(\''+E(c.customer||'').replace(/'/g,'\\&#39;')+'\')">'+E(c.customer||'')+'</button></td>';
     rows+='<td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+E(c.projectName||'')+'">'+E(c.projectName||'')+'</td>';
     rows+='<td style="text-align:right;font-weight:700">'+(c.estimate?(parseFloat(c.estimate)||0).toLocaleString():'')+'</td>';
     rows+='<td>'+sBadge+'</td>';
@@ -1618,6 +1644,44 @@ renderPage = function(){
   if (tw2) { tw2.scrollTop = st; tw2.scrollLeft = slx; }
 };
 
+
+
+/* ── 顧客履歴（顧客名クリックで過去案件を表示） ─────────────── */
+function openCustHistory(name){
+  var all = (APP.allCases||[]).filter(function(c){ return (c.customer||'')===name; });
+  all.sort(function(a,b){ return String(b.expectedDate||'').localeCompare(String(a.expectedDate||'')) || (b.id||0)-(a.id||0); });
+  var sCls={'引合':'s-引合','見積提出（高）':'s-見積提出高','見積提出（低）':'s-見積提出低','受注':'s-受注','逸注':'s-逸注'};
+  var nWin=0,nLost=0,nOpen=0,winAmt=0,openAmt=0;
+  all.forEach(function(c){
+    var e=parseFloat(c.estimate)||0;
+    if(c.status==='受注'){nWin++;winAmt+=e;}
+    else if(c.status==='逸注'){nLost++;}
+    else{nOpen++;openAmt+=e;}
+  });
+  var h='<div class="ch-sum">'
+    +'<span>全件 <b>'+all.length+'</b> 件</span>'
+    +'<span>受注 <b>'+nWin+'</b> 件／<b>'+winAmt.toLocaleString()+'</b> 千円</span>'
+    +'<span>進行中 <b>'+nOpen+'</b> 件／<b>'+openAmt.toLocaleString()+'</b> 千円</span>'
+    +'<span>逸注 <b>'+nLost+'</b> 件</span>'
+    +'</div>';
+  if(!all.length){ h+='<div class="ch-empty">この顧客の案件はありません</div>'; }
+  else {
+    h+='<table class="ch-tbl"><colgroup><col style="width:58px"><col style="width:150px"><col><col style="width:118px"><col style="width:124px"><col style="width:112px"><col style="width:96px"></colgroup><thead><tr><th>年度</th><th>案件No</th><th>案件名</th><th style="text-align:right">見積額(千円)</th><th>ステータス</th><th>受注予定日</th><th>部署</th></tr></thead><tbody>';
+    all.forEach(function(c){
+      var cls=c.status==='受注'?'win':(c.status==='逸注'?'lost':'');
+      h+='<tr class="'+cls+'"><td>'+(c.recogFY||c.fiscalYear||'')+'</td><td style="font-family:monospace;font-size:13px;white-space:nowrap">'+E(c.caseNo||'')+'</td>'
+        +'<td class="pj" title="'+E(c.projectName||'')+'">'+E(c.projectName||'')+'</td>'
+        +'<td class="num">'+(c.estimate?(parseFloat(c.estimate)||0).toLocaleString():'')+'</td>'
+        +'<td><span class="status-badge '+(sCls[c.status]||'')+'">'+E(c.status||'')+'</span></td>'
+        +'<td style="white-space:nowrap">'+E(c.expectedDate||'')+'</td>'
+        +'<td><span class="dept-badge">'+E(c.deptName||'')+'</span></td></tr>';
+    });
+    h+='</tbody></table>';
+  }
+  document.getElementById('custHistTitle').textContent = name + ' の過去案件';
+  document.getElementById('custHistContent').innerHTML = h;
+  document.getElementById('custHistModal').classList.add('active');
+}
 
 /* ── 横スクロール補助：左右の矢印ボタン＋掴んでドラッグ ───────── */
 (function(){
