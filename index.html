@@ -184,13 +184,11 @@ tr.hl-green td:first-child{box-shadow:inset 4px 0 0 var(--ok)}
 .tbl-wrap::-webkit-scrollbar-thumb{background:#8fa0b0;border-radius:8px;border:3px solid #eef2f6;min-width:70px}
 .tbl-wrap::-webkit-scrollbar-thumb:hover{background:#5f7183}
 .tbl-outer{position:relative}
-.tbl-arrow{position:absolute;bottom:28px;z-index:6;width:40px;height:44px;
+.tbl-arrow{position:fixed;bottom:26px;z-index:60;width:40px;height:44px;
   border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.95);color:var(--ink);
   font-size:28px;line-height:1;cursor:pointer;box-shadow:var(--shadow-hover);
   display:flex;align-items:center;justify-content:center;user-select:none;padding:0}
 .tbl-arrow:hover{background:var(--accent);border-color:var(--accent);color:#fff}
-.tbl-arrow.left{left:10px}
-.tbl-arrow.right{right:26px}
 .tbl-arrow[disabled]{opacity:.25;cursor:default;pointer-events:none}
 .tbl-wrap.dragging{cursor:grabbing}
 #mainTable td:nth-child(1){position:sticky;left:0;z-index:1;background:var(--paper)}
@@ -1640,14 +1638,24 @@ renderPage = function(){
   var bl = mk(-1), br = mk(1);
   function sync(){
     var max = tw.scrollWidth - tw.clientWidth;
-    var need = max > 4;
+    var r = tw.getBoundingClientRect();
+    var inView = r.bottom > 80 && r.top < window.innerHeight - 80;
+    var need = max > 4 && inView;
     bl.style.display = br.style.display = need ? 'flex' : 'none';
+    if(need){
+      bl.style.left = Math.max(8, r.left + 10) + 'px';
+      br.style.right = Math.max(8, window.innerWidth - r.right + 10) + 'px';
+    }
     bl.disabled = tw.scrollLeft <= 2;
     br.disabled = tw.scrollLeft >= max - 2;
   }
-  tw.addEventListener('scroll', sync);
+  tw.addEventListener('scroll', sync, {passive:true});
   window.addEventListener('resize', sync);
-  setTimeout(sync, 300); setTimeout(sync, 1500);
+  window.addEventListener('scroll', function(){ requestAnimationFrame(sync); }, {passive:true});
+  if(window.MutationObserver){
+    new MutationObserver(function(){ requestAnimationFrame(sync); }).observe(tw, {childList:true, subtree:true});
+  }
+  sync();
 
   /* 表を掴んで左右に引っ張る（行クリックは邪魔しない） */
   var down=false, sx=0, sl=0, moved=false;
