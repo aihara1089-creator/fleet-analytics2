@@ -791,9 +791,9 @@ function recalcDates() {
 // ── ダッシュボード ────────────────────────────────────────────
 function updateDashboard() {
   var DEPTS=DEPT_KEYS;
-  var dt={ship_monitoring:0,ship_autonomous:0,sales:0,design:0,technology:0};
-  var rc={ship_monitoring:0,ship_autonomous:0,sales:0,design:0,technology:0};
-  var am={ship_monitoring:0,ship_autonomous:0,sales:0,design:0,technology:0};
+  var dt=DEPT_KEYS.reduce(function(o,k){o[k]=0;return o;},{});
+  var rc=DEPT_KEYS.reduce(function(o,k){o[k]=0;return o;},{});
+  var am=DEPT_KEYS.reduce(function(o,k){o[k]=0;return o;},{});
   var od=0, nd=0;
   APP.allCases.forEach(function(c) {
     if (dt.hasOwnProperty(c.dept)) dt[c.dept]++;
@@ -813,7 +813,7 @@ function updateDashboard() {
   setText('totalReceivedCount', trc+'件');
   setText('totalReceivedAmount', Math.round(tra).toLocaleString());
   setSW('totalProg', rate+'%');
-  [['ship_monitoring','mon'],['ship_control','ctl'],['ship_autonomous','aut'],['sales','sal'],['design','des'],['technology','tec']].forEach(function(x) {
+  [['sales','sal'],['design','des'],['technology','tec'],['ship_monitoring','mon'],['ship_autonomous','aut'],['ship_control','ctl']].forEach(function(x) {
     var t=dt[x[0]]||0, r=rc[x[0]]||0, a=am[x[0]]||0;
     var rt=t>0?Math.round(r/t*100):0;
     setText(x[1]+'Count', t+'件');
@@ -1214,7 +1214,7 @@ function openNotes(gi) {
 function openStatsModal() {
   document.getElementById('statsModal').classList.add('active');
   var cases=APP.allCases;
-  var DALL=[['ship_monitoring','モニタリング'],['ship_autonomous','自律'],['sales','営業部'],['design','設計部'],['technology','技術部']];
+  var DALL=DEPT_LIST.map(function(d){ return [d.key,d.name]; });
   var dt={ship_monitoring:0,ship_autonomous:0,sales:0,design:0,technology:0};
   var rc={ship_monitoring:0,ship_autonomous:0,sales:0,design:0,technology:0};
   var am={ship_monitoring:0,ship_autonomous:0,sales:0,design:0,technology:0};
@@ -1507,11 +1507,12 @@ document.addEventListener('keydown', function(e) {
 var CFG = window.CFG || {
   company:'T-SOL', appName:'引合管理システム', version:'3.1', fiscalYear:null, currencyUnit:'千円',
   departments:[
-    {key:'ship_monitoring',name:'モニタリング',short:'mon',prefix:'MON'},
-    {key:'ship_autonomous',name:'自律',short:'aut',prefix:'AUT'},
     {key:'sales',name:'営業部',short:'sal',prefix:'SAL'},
     {key:'design',name:'設計部',short:'des',prefix:'DES'},
-    {key:'technology',name:'技術部',short:'tec',prefix:'TEC'}
+    {key:'technology',name:'技術部',short:'tec',prefix:'TEC'},
+    {key:'ship_monitoring',name:'モニタリング',short:'mon',prefix:'MON'},
+    {key:'ship_autonomous',name:'自律',short:'aut',prefix:'AUT'},
+    {key:'ship_control',name:'操船装置',short:'ctl',prefix:'CTL'}
   ]
 };
 var DEPT_LIST = CFG.departments || [];
@@ -1522,13 +1523,13 @@ APP.fy = 'all';
 
 function fdGet(k){ for(var i=0;i<DEPT_LIST.length;i++){ if(DEPT_LIST[i].key===k) return DEPT_LIST[i]; } return {key:k,name:k,short:'x'}; }
 
-/* 年度（4月始まり）。案件のfiscalYear → 受注予定日 → 案件No の順で判定 */
+/* 年度（1月始まり＝西暦年）。案件のfiscalYear → 受注予定日 → 案件No の順で判定 */
 function caseFY(c){
   if(c.fiscalYear) return Number(c.fiscalYear);
   var y=null;
   if(c.expectedDate){
     var d=new Date(String(c.expectedDate).replace(/\//g,'-'));
-    if(!isNaN(d.getTime())) y = d.getMonth()>=3 ? d.getFullYear() : d.getFullYear()-1;
+    if(!isNaN(d.getTime())) y = d.getFullYear();
   }
   if(y===null){ var m=/(20\d\d)/.exec(c.caseNo||''); if(m) y=Number(m[1]); }
   if(y===null) y = CFG.fiscalYear || null;
