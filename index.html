@@ -217,6 +217,15 @@ tr.hl-green:hover td:nth-child(1){background:#bfe2cf}
 .ch-tbl .pj{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ch-empty{padding:30px 10px;text-align:center;color:var(--muted)}
 
+
+/* ── 顧客名の名寄せ ──────────────────────────────────────── */
+.cm-group{border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:12px;background:#fbfcfd}
+.cm-head{font-size:13px;font-weight:700;color:var(--muted);margin-bottom:8px;letter-spacing:.03em}
+.cm-row{display:flex;align-items:center;gap:9px;padding:5px 2px;font-size:15px;cursor:pointer}
+.cm-row:hover{background:var(--accent-soft);border-radius:4px}
+.cm-name{flex:1;color:var(--ink)}
+.cm-cnt{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+
 /* BADGES — soft fills, colour carries meaning */
 .status-badge{display:inline-block;padding:2px 7px;border-radius:3px;font-size:12.5px;font-weight:600;
   white-space:nowrap;letter-spacing:.02em;border:1px solid transparent;margin-right:4px}
@@ -383,6 +392,7 @@ textarea.form-control{min-height:84px;resize:vertical;line-height:1.6}
       <button class="btn btn-success" onclick="openAddModal()">新規案件</button>
       <button class="btn btn-warning" onclick="openImportModal()">CSVインポート</button>
       <button class="btn btn-outline" onclick="openStatsModal()">統計</button>
+      <button class="btn btn-outline" onclick="openCustMergeModal()">顧客名寄せ</button>
       <button class="btn btn-outline" onclick="exportCSV()">CSV出力</button>
       <button class="btn btn-outline" onclick="manualRefresh()" title="今すぐ最新データを取得">手動更新</button>
     </div>
@@ -657,6 +667,16 @@ textarea.form-control{min-height:84px;resize:vertical;line-height:1.6}
 </div>
 
 <!-- NOTES MODAL -->
+<div class="modal-overlay" id="custMergeModal">
+  <div class="modal" style="max-width:760px">
+    <div class="modal-header">
+      <h2>顧客名の名寄せ</h2>
+      <button class="modal-close" onclick="closeModal('custMergeModal')">×</button>
+    </div>
+    <div class="modal-body" id="custMergeContent"></div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="custHistModal">
   <div class="modal" style="max-width:1080px">
     <div class="modal-header">
@@ -1669,6 +1689,74 @@ renderPage = function(){
 
 
 /* ── 顧客履歴（顧客名クリックで過去案件を表示） ─────────────── */
+
+/* ── 顧客名の名寄せ（表記違いの候補を統合） ─────────────────── */
+function custNorm(s){
+  s=String(s||'');
+  try{ s=s.normalize('NFKC'); }catch(e){}
+  s=s.toLowerCase();
+  s=s.replace(/[（(]\s*株\s*[)）]/g,'').replace(/株式会社|有限会社|合同会社/g,'');
+  s=s.replace(/[\s　.,・\-_/（）()\[\]ー―–—]/g,'');
+  return s;
+}
+function custGroups(){
+  var map={};
+  (APP.allCases||[]).forEach(function(c){
+    var n=String(c.customer||'').trim(); if(!n) return;
+    var k=custNorm(n)||n;
+    if(!map[k]) map[k]={key:k,names:{},total:0};
+    map[k].names[n]=(map[k].names[n]||0)+1;
+    map[k].total++;
+  });
+  return Object.keys(map).map(function(k){
+    var g=map[k];
+    g.list=Object.keys(g.names).map(function(n){return {name:n,count:g.names[n]};})
+      .sort(function(a,b){return b.count-a.count;});
+    return g;
+  }).filter(function(g){return g.list.length>1;})
+    .sort(function(a,b){return b.total-a.total;});
+}
+function openCustMergeModal(){
+  window.__cmGroups=custGroups();
+  document.getElementById('custMergeContent').innerHTML=custMergeHtml();
+  document.getElementById('custMergeModal').classList.add('active');
+}
+function custMergeHtml(){
+  var gs=window.__cmGroups||[];
+  if(!gs.length) return '<div class="ch-empty">名寄せ候補はありません</div>';
+  var h='<p style="margin:0 0 14px;font-size:14px;color:var(--muted);line-height:1.7">表記の違い（大文字小文字・株式会社の有無・記号や長音の違いなど）が疑われる組です。統合後の名称を選んで「統合」を押してください。</p>';
+  gs.forEach(function(g,i){
+    h+='<div class="cm-group"><div class="cm-head">候補 '+(i+1)+' ・ 計'+g.total+'件</div>';
+    g.list.forEach(function(x,j){
+      h+='<label class="cm-row"><input type="radio" name="cm_'+i+'" value="'+E(x.name)+'"'+(j===0?' checked':'')+'> <span class="cm-name">'+E(x.name)+'</span> <span class="cm-cnt">'+x.count+'件</span></label>';
+    });
+    h+='<div style="margin-top:9px"><button class="btn btn-sm btn-primary" onclick="mergeCustomerGroup('+i+')">この名称に統合</button></div></div>';
+  });
+  return h;
+}
+function mergeCustomerGroup(i){
+  var gs=window.__cmGroups||[];
+  var g=gs[i]; if(!g) return;
+  var sel=document.querySelector('input[name="cm_'+i+'"]:checked');
+  if(!sel){toast('統合先の名称を選んでください','warning');return;}
+  var to=sel.value;
+  var from=g.list.map(function(x){return x.name;}).filter(function(n){return n!==to;});
+  if(!from.length){toast('統合する別名がありません','warning');return;}
+  if(!confirm('「'+from.join('」「')+'」を「'+to+'」に統合します。\n対象 '+g.total+'件。よろしいですか？'))return;
+  showLoading('名寄せ中...');
+  fetch(API+'/customers/merge',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({names:from,to:to})})
+    .then(function(r){return r.json();})
+    .then(function(d){
+      hideLoading();
+      if(!d.ok) throw new Error(d.error||'失敗');
+      return loadCases(true).then(function(){
+        toast(d.count+'件を「'+to+'」に統合しました','success');
+        closeModal('custMergeModal');
+      });
+    })
+    .catch(function(e){hideLoading();toast('統合失敗: '+e.message,'error');});
+}
+
 function openCustHistory(name){
   var all = (APP.allCases||[]).filter(function(c){ return (c.customer||'')===name; });
   all.sort(function(a,b){ return String(b.expectedDate||'').localeCompare(String(a.expectedDate||'')) || (b.id||0)-(a.id||0); });

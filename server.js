@@ -226,7 +226,7 @@ app.post('/api/cases/bulk', async (req, res) => {
     const numIds = ids.map(Number);
     if (action === 'delete') await store.removeMany(numIds);
     else if (action === 'status') {
-      const all = await store.all();
+      const all = await store.list();
       const byId = new Map(all.map((c) => [Number(c.id), c]));
       for (const id of numIds) {
         const c = byId.get(Number(id));
@@ -243,7 +243,7 @@ app.post('/api/cases/bulk', async (req, res) => {
       const fy = parseInt(value, 10);
       if (!fy || fy < 2000 || fy > 2100) return res.status(400).json({ ok: false, error: '年度が不正です' });
       // 受注・逸注（決着済み）は将来年度へ持ち越さない
-      const all = await store.all();
+      const all = await store.list();
       const byId = new Map(all.map((c) => [Number(c.id), c]));
       const movable = []; const skipped = [];
       for (const id of numIds) {
@@ -257,6 +257,21 @@ app.post('/api/cases/bulk', async (req, res) => {
     }
     else return res.status(400).json({ ok: false, error: '不明なアクション' });
     res.json({ ok: true, count: ids.length });
+  } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
+});
+
+app.post('/api/customers/merge', async (req, res) => {
+  try {
+    const { names, to } = req.body || {};
+    const toName = String(to || '').trim();
+    if (!Array.isArray(names) || !names.length || !toName)
+      return res.status(400).json({ ok: false, error: 'names と to が必要です' });
+    const set = new Set(names.map((n) => String(n)));
+    const all = await store.list();
+    const ids = all.filter((c) => set.has(String(c.customer || ''))).map((c) => c.id);
+    if (!ids.length) return res.json({ ok: true, count: 0, to: toName });
+    await store.updateMany(ids, { customer: toName });
+    res.json({ ok: true, count: ids.length, to: toName });
   } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
 });
 
