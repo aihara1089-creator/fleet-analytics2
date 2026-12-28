@@ -266,9 +266,10 @@ app.post('/api/customers/merge', async (req, res) => {
     const toName = String(to || '').trim();
     if (!Array.isArray(names) || !names.length || !toName)
       return res.status(400).json({ ok: false, error: 'names と to が必要です' });
-    const set = new Set(names.map((n) => String(n)));
+    const set = new Set(names.map((n) => String(n).trim()));
     const all = await store.list();
-    const ids = all.filter((c) => set.has(String(c.customer || ''))).map((c) => c.id);
+    // 末尾の空白などで完全一致しない表記も拾えるよう trim して比較
+    const ids = all.filter((c) => set.has(String(c.customer || '').trim())).map((c) => c.id);
     if (!ids.length) return res.json({ ok: true, count: 0, to: toName });
     await store.updateMany(ids, { customer: toName });
     res.json({ ok: true, count: ids.length, to: toName });
