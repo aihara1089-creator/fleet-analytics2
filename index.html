@@ -418,6 +418,7 @@ textarea.form-control{min-height:84px;resize:vertical;line-height:1.6}
       <button class="btn btn-dark" onclick="applyBulk()">実行</button>
       <button class="btn btn-outline" onclick="selectAllVisible()">全選択</button>
       <button class="btn btn-outline" onclick="clearSel()">選択解除</button>
+      <button class="btn btn-outline" id="hlClearAllBtn" onclick="clearAllHighlights()" title="表示中の全案件のハイライトを解除">HL全解除</button>
     </div>
   </div>
 </div>
@@ -888,6 +889,8 @@ function renderPage() {
   document.getElementById('tblMeta').textContent=dn+' | '+tot+'件中 '+(tot?s+1:0)+'〜'+e+'件表示'+(APP.sel.size?' | '+APP.sel.size+'件選択':'');
   renderTbody(all.slice(s,e), s);
   renderPaging(page, tp, tot);
+  var hlBtn=document.getElementById('hlClearAllBtn');
+  if(hlBtn){var hc=all.filter(function(c){return c.highlight;}).length; hlBtn.textContent='HL全解除'+(hc?' ('+hc+')':''); hlBtn.disabled=!hc;}
 }
 
 function renderTbody(cases, offset) {
@@ -1060,6 +1063,24 @@ function applyBulk() {
 }
 
 // ── 追加（API） ───────────────────────────────────────────────
+
+/* ── ハイライト一括解除（表示中の全案件） ─────────────────── */
+function clearAllHighlights(){
+  var targets=(APP.filtered||[]).filter(function(c){return c.highlight;});
+  if(!targets.length){toast('表示中の案件にハイライトはありません','warning');return;}
+  if(!confirm('表示中の'+targets.length+'件のハイライトをすべて解除しますか？\n（いま絞り込んでいる範囲だけが対象です）'))return;
+  showLoading('ハイライト解除中...');
+  fetch(API+'/cases/bulk',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({ids:targets.map(function(c){return c.id;}),action:'highlight',value:''})})
+    .then(function(r){return r.json();})
+    .then(function(data){
+      hideLoading();
+      if(!data.ok) throw new Error(data.error||'失敗');
+      return loadCases(true).then(function(){toast(targets.length+'件のハイライトを解除しました','success');});
+    })
+    .catch(function(e){hideLoading();toast('解除失敗: '+e.message,'error');});
+}
+
 function openAddModal(){
   document.getElementById('addModal').classList.add('active');
   document.getElementById('addForm').reset();
