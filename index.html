@@ -58,7 +58,6 @@ input,select,textarea,button{font-family:inherit;font-size:15px;color:inherit}
 .dashboard{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:10px;margin-bottom:14px}
 .card{background:var(--paper);padding:14px 16px;text-align:left;position:relative;overflow:hidden;
   border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);transition:box-shadow .15s}
-.card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--line)}
 .card:hover{box-shadow:var(--shadow-hover)}
 .card h3{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.05em;margin-bottom:10px;
   padding-bottom:7px;border-bottom:1px solid var(--line-soft)}
@@ -72,11 +71,7 @@ input,select,textarea,button{font-family:inherit;font-size:15px;color:inherit}
 .card-stat:nth-child(2) .stat-value{color:var(--ok)}
 .prog-wrap{margin-top:10px;background:var(--line-soft);border-radius:2px;height:3px;overflow:hidden}
 .prog{height:100%;background:var(--accent);border-radius:2px;transition:width .45s}
-.card:nth-child(3n+2)::before{background:var(--accent)}
-.card:nth-child(3n)::before{background:var(--ok)}
-.card:nth-child(3n+1)::before{background:#8aa6bd}
 .card-total{background:#1b2b3d;border-color:#1b2b3d;color:#fff}
-.card-total::before{background:#4d8ec4}
 .card-total h3{color:#c3d2df;border-bottom-color:#31465c}
 .card-total .stat-label{color:#9fb2c4}
 .card-total .stat-value{color:#fff}
